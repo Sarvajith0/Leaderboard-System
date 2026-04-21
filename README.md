@@ -26,7 +26,7 @@ A full-stack leaderboard app built with **Node.js**, **Express**, **MySQL2**, an
 mysql -u root -p < setup.sql
 ```
 
-This creates the `leaderboard_db` database and the `leaderboard` table.
+This creates the `leaderboard_system` database and the `leaderboard` table.
 
 ### 2. Configure Environment
 
@@ -40,7 +40,7 @@ Edit `.env` with your MySQL credentials:
 DB_HOST=localhost
 DB_USER=root
 DB_PASSWORD=your_password
-DB_NAME=leaderboard_db
+DB_NAME=leaderboard_system
 PORT=3000
 ```
 
