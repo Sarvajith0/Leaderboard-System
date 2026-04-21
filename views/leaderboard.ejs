@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= board.name %> — Leaderboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a; --panel: #111; --border: #1e1e1e; --border2: #2a2a2a;
+      --accent: #e8ff00; --accent2: #ff2d6b; --gold: #ffd700; --silver: #c0c0c0; --bronze: #cd7f32;
+      --text: #f0f0f0; --muted: #444;
+      --mono: 'Space Mono', monospace; --display: 'Bebas Neue', sans-serif;
+    }
+    body { background: var(--bg); color: var(--text); font-family: var(--mono); min-height: 100vh; padding: 2.5rem 2rem; }
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(232,255,0,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,255,0,0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .page { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; }
+
+    /* ── Header ── */
+    .breadcrumb { font-size: 0.6rem; letter-spacing: 0.15em; color: var(--muted); margin-bottom: 0.8rem; text-transform: uppercase; }
+    .breadcrumb a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
+    .breadcrumb a:hover { color: var(--accent); }
+    .breadcrumb span { margin: 0 0.4rem; }
+    .tag { font-size: 0.62rem; letter-spacing: 0.22em; color: var(--accent); text-transform: uppercase; margin-bottom: 0.4rem; }
+    h1 { font-family: var(--display); font-size: clamp(3rem, 10vw, 6rem); line-height: 0.88; }
+    h1 .hl { color: var(--accent); }
+    .board-name-display { font-size: 0.8rem; font-weight: 700; margin-top: 0.3rem; letter-spacing: 0.04em; }
+    .meta {
+      margin-top: 1rem; display: flex; gap: 2rem; flex-wrap: wrap;
+      font-size: 0.62rem; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase;
+      border-top: 1px solid var(--border); padding-top: 1rem; margin-bottom: 2rem;
+    }
+    .meta span { color: var(--accent); }
+    .meta .live { display: inline-flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.2; } }
+
+    /* ── Empty ── */
+    .empty { text-align: center; padding: 4rem 2rem; border: 1px dashed var(--border2); }
+    .empty p { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+    .empty a { display: inline-block; margin-top: 1.2rem; color: var(--accent); text-decoration: none; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { border-bottom: 1px solid var(--border); }
+    th { font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); padding: 0.55rem 0.9rem; text-align: left; font-weight: 400; }
+    th:nth-child(3) { text-align: right; }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; animation: fadeUp 0.4s ease both; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+    td { padding: 0.9rem 0.9rem; font-size: 0.85rem; }
+    .rank { font-family: var(--display); font-size: 1.4rem; width: 52px; letter-spacing: 0.02em; }
+    .rank-1 { color: var(--gold); }
+    .rank-2 { color: var(--silver); }
+    .rank-3 { color: var(--bronze); }
+    .rank-other { color: var(--muted); }
+    .name-cell { font-weight: 700; letter-spacing: 0.04em; }
+    tr:nth-child(1) .name-cell { color: var(--gold); }
+    .metric-cell { text-align: right; font-size: 1rem; font-weight: 700; letter-spacing: 0.06em; }
+    tr:nth-child(1) .metric-cell { color: var(--accent); }
+    .bar-cell { width: 120px; }
+    .bar-track { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 2px; }
+    tr:nth-child(2) .bar-fill { background: var(--silver); }
+    tr:nth-child(3) .bar-fill { background: var(--bronze); }
+    .date-cell { font-size: 0.58rem; color: var(--muted); letter-spacing: 0.06em; }
+    .del-btn { background: none; border: 1px solid transparent; color: var(--muted); cursor: pointer; font-size: 0.72rem; padding: 0.3rem 0.5rem; transition: color 0.15s, border-color 0.15s; font-family: var(--mono); }
+    .del-btn:hover { color: var(--accent2); border-color: var(--accent2); }
+
+    /* ── Nav ── */
+    .nav-links { display: flex; gap: 1.5rem; margin-top: 2rem; flex-wrap: wrap; }
+    .nav-link { font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+    .nav-link:hover { color: var(--accent); }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    tbody tr:nth-child(1)  { animation-delay:0.04s; }
+    tbody tr:nth-child(2)  { animation-delay:0.08s; }
+    tbody tr:nth-child(3)  { animation-delay:0.12s; }
+    tbody tr:nth-child(4)  { animation-delay:0.16s; }
+    tbody tr:nth-child(5)  { animation-delay:0.20s; }
+    tbody tr:nth-child(6)  { animation-delay:0.24s; }
+    tbody tr:nth-child(7)  { animation-delay:0.28s; }
+    tbody tr:nth-child(8)  { animation-delay:0.32s; }
+    tbody tr:nth-child(9)  { animation-delay:0.36s; }
+    tbody tr:nth-child(10) { animation-delay:0.40s; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="breadcrumb">
+    <a href="/">All Boards</a><span>›</span> <%= board.name %>
+  </div>
+  <div class="tag">// rankings</div>
+  <h1>LEADER<span class="hl">BOARD</span></h1>
+  <div class="board-name-display"><%= board.name %></div>
+  <div class="meta">
+    <div>Entries: <span><%= entries.length %></span></div>
+    <% if (entries.length > 0) { %>
+      <div>Top <%= board.metric_label || 'Score' %>: <span><%= parseFloat(entries[0].metric).toLocaleString() %></span></div>
+    <% } %>
+    <div>Metric: <span><%= board.metric_label || 'Score' %></span></div>
+    <div class="live"><span class="dot"></span>Live</div>
+  </div>
+
+  <% if (entries.length === 0) { %>
+    <div class="empty">
+      <p>No entries yet</p>
+      <a href="/boards/<%= board.id %>/entry">Submit the first score →</a>
+    </div>
+  <% } else { %>
+    <% const maxMetric = Math.max(...entries.map(e => parseFloat(e.metric))); %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th><%= board.metric_label || 'Score' %></th>
+            <th></th>
+            <th>Date</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% entries.forEach((entry, i) => {
+            const rank = i + 1;
+            const rankClass = rank===1?'rank-1':rank===2?'rank-2':rank===3?'rank-3':'rank-other';
+            const pct = (parseFloat(entry.metric) / maxMetric * 100).toFixed(1);
+            const date = new Date(entry.created_at).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'});
+          %>
+          <tr id="row-<%= entry.id %>">
+            <td class="rank <%= rankClass %>"><%= rank %></td>
+            <td class="name-cell"><%= entry.name %></td>
+            <td class="metric-cell"><%= parseFloat(entry.metric).toLocaleString() %></td>
+            <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:<%= pct %>%"></div></div></td>
+            <td class="date-cell"><%= date %></td>
+            <td><button class="del-btn" onclick="deleteEntry(<%= entry.id %>)" title="Remove">✕</button></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <div class="nav-links">
+    <a href="/boards/<%= board.id %>/entry" class="nav-link">+ Add Score</a>
+    <a href="/" class="nav-link">← All Boards</a>
+  </div>
+</div>
+
+<script>
+  async function deleteEntry(id) {
+    if (!confirm('Remove this entry?')) return;
+    const res  = await fetch(`/entries/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      const row = document.getElementById(`row-${id}`);
+      row.style.transition = 'opacity 0.3s';
+      row.style.opacity = '0';
+      setTimeout(() => row.remove(), 300);
+    }
+  }
+  setTimeout(() => location.reload(), 30000);
+</script>
+</body>
+</html>
